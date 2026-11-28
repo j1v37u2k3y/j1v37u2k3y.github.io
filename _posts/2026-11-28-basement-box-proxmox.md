@@ -45,9 +45,10 @@ if I broke it. One box became a host plus a handful of small, independent ones.
 
 # The hardware I had to work with
 
-The workstation is no slouch: 40 threads, 125 GiB of RAM, and — the detail that shaped the entire design —
-**two NVIDIA Quadro P5000s**, 16 GB each, on separate PCI addresses. Storage was a 1.9 TB NVMe drive that held the OS,
-plus a 3.6 TB spinning disk that was sitting completely empty, doing nothing but holding a leftover `test` folder.
+The workstation is no slouch: a many-threaded dual-socket box with plenty of RAM, and — the detail that shaped the
+entire design — **two identical 16 GB workstation-class GPUs**, on separate PCI slots. Storage was a fast NVMe drive
+that held the OS, plus a large spinning disk that was sitting completely empty, doing nothing but holding a leftover
+`test` folder.
 
 The single most important fact about the storage, though, is what *wasn't* on this box: the media. Every movie and show
 lives on a separate NAS on the network, mounted in over SMB. Wiping the workstation couldn't touch a single file, because
@@ -76,12 +77,12 @@ Two GPUs, two completely different jobs, and they wanted two completely differen
 be the whole lesson of GPU passthrough on Proxmox.
 
 The AI stack wanted a card *all to itself*, cleanly isolated inside a full virtual machine. So I turned on IOMMU (VT-d in
-the BIOS), bound one P5000 to the `vfio-pci` driver so the host would keep its hands off it entirely, and passed the whole
+the BIOS), bound one of the GPUs to the `vfio-pci` driver so the host would keep its hands off it entirely, and passed the whole
 card through to an Ubuntu VM. Inside that VM it's just a local GPU — install the NVIDIA toolkit and Docker, and the models
 don't know or care they're in a guest.
 
 Plex wanted the opposite. Hardware transcoding (NVENC) doesn't need a dedicated card; it needs *access* to one, and it
-lives in a lightweight container, not a VM. So the second P5000 stayed on the host's own NVIDIA driver, and I shared that
+lives in a lightweight container, not a VM. So the second GPU stayed on the host's own NVIDIA driver, and I shared that
 one GPU into the Plex LXC. One card handed whole to a VM; one card shared from the host into a container.
 
 Two Proxmox gotchas from this stretch, both worth banking:
@@ -97,7 +98,7 @@ Two Proxmox gotchas from this stretch, both worth banking:
 
 Here's the part I'd tattoo on someone if they asked.
 
-I set up a nightly backup — Proxmox's `vzdump`, 02:30 every morning, write to the big 3.6 TB disk, keep the last seven. I
+I set up a nightly backup — Proxmox's `vzdump`, 02:30 every morning, write to the big spinning disk, keep the last seven. I
 even wrote it into my own project notes: *"all guests in the nightly backup."* Reassuring sentence. Completely false one.
 
 The job ran every night. And it **failed** every night — three straight nights of zero restorable archives — and nothing
@@ -199,7 +200,7 @@ The Mac can sleep all it wants now. Nothing is waiting on it.
 
 # Where it stands
 
-The basement box is now Proxmox VE 9.2 on the NVMe, doing nothing but hosting. The 3.6 TB disk that sat empty for who
+The basement box is now Proxmox VE 9.2 on the NVMe, doing nothing but hosting. The big spinning disk that sat empty for who
 knows how long is earning its keep as backup storage — *verified* backup storage, proven by an actual restore. The two
 GPUs do two different jobs with two different kinds of isolation. Every workload lives in its own container that I can
 snapshot before I touch it and roll back in seconds if I break it. And for the first time, I can say the box is
