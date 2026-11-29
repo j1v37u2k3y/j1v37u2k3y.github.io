@@ -51,6 +51,17 @@ script/build       # production build
 
 Open [http://localhost:4000](http://localhost:4000).
 
+## Accessibility
+
+A reader-controlled **Reading settings** control (in the navbar) offers opt-in
+reading aids — dyslexia-friendly font, text size, spacing, a high-contrast
+reading theme, and bionic reading. Everything is off by default; a first-time
+visitor sees the site unchanged. Choices persist per reader in `localStorage`.
+
+The self-hosted fonts in `assets/fonts/` — **Atkinson Hyperlegible** (Braille
+Institute) and **OpenDyslexic** — are licensed under the SIL Open Font License
+1.1; the `*-OFL.txt` license files ship alongside them.
+
 ## License
 
 [MIT](LICENSE)

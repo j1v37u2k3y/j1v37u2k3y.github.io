@@ -1,6 +1,11 @@
 // Placeholder to allow defining custom styles that override everything else.
 // (Use `_sass/minima/custom-variables.scss` to override variable defaults)
 
+// Readable-mode accessibility layer (opt-in; off by default). See the partial
+// for details. Imported here so it compiles into assets/css/style.css last,
+// giving its data-rm-* overrides the specificity edge they need.
+@import "minima/readable-mode";
+
 nav[data-toggle="toc"] {
   top: 65px;
   z-index: 0;

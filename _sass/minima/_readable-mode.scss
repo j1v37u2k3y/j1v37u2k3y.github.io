@@ -1,0 +1,416 @@
+// Readable-mode stylesheet (ported from SecFeed, PR #31).
+//
+// A self-contained layer keyed off the `data-rm-*` attributes that the
+// pre-paint script (`_includes/custom-head.html`) and `readable-mode.js` set on
+// <html>. minima/Bootstrap use compile-time SCSS variables, not CSS custom
+// properties, so this is a separate override layer rather than a retheme — it
+// leans on `!important` only where Bootstrap/minima specificity would otherwise
+// win.
+//
+// Everything is scoped to `.rm-scope` (the article reading region: a post's
+// `#content`, a page's inner `.container`) so a reader's choices never leak into
+// the navbar, the TOC, or other chrome. Nothing applies at all unless an option
+// is turned on, so a first-time visitor sees the blog exactly as it is today.
+
+// --- Self-hosted fonts (fetched only when a reader opts in) -----------------
+// Served from the site root (`j1v37u2k3y.github.io` / jiveturkey.rocks are both
+// root-served). License files (OFL) ship alongside the woff2 in assets/fonts.
+// Not preloaded: default visitors who never opt in pay zero font cost, and the
+// first opt-in accepts a brief `font-display: swap`.
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/AtkinsonHyperlegible-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/AtkinsonHyperlegible-Bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/OpenDyslexic-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/OpenDyslexic-Bold.woff2") format("woff2");
+}
+
+// --- Font -------------------------------------------------------------------
+// Applies the dyslexia-friendly face to the reading region. `pre`/`code`/`kbd`/
+// `samp` carry minima's explicit monospace `font-family`, so code blocks keep
+// their face automatically; the guard below makes that intent explicit.
+:root[data-rm-font="atkinson"] .rm-scope {
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+:root[data-rm-font="opendyslexic"] .rm-scope {
+  font-family: "OpenDyslexic", system-ui, sans-serif;
+}
+:root[data-rm-font] .rm-scope {
+  pre,
+  code,
+  kbd,
+  samp,
+  .highlight,
+  .highlight * {
+    font-family: "Menlo", "Inconsolata", "Consolas", "Roboto Mono", "Ubuntu Mono",
+      "Liberation Mono", "Courier New", monospace;
+  }
+}
+
+// --- Text size --------------------------------------------------------------
+// `em` on the reading region (not `zoom`) so text reflows within the existing
+// column width — no horizontal scrolling at 150% (WCAG 1.4.10). minima/Bootstrap
+// headings are `rem`-based (root-relative) and would not scale with a container
+// `font-size`, so when readable mode is active they are re-expressed in `em`
+// (mirroring Bootstrap's rem scale: 2.5 / 2 / 1.75 / 1.5 / 1.25 / 1). At size
+// 100% these `em` values equal the original `rem` pixels, so enabling contrast
+// alone changes nothing about heading size.
+:root[data-rm-size="112"] .rm-scope {
+  font-size: 1.12em;
+}
+:root[data-rm-size="125"] .rm-scope {
+  font-size: 1.25em;
+}
+:root[data-rm-size="150"] .rm-scope {
+  font-size: 1.5em;
+}
+:root[data-rm="on"] .rm-scope {
+  h1 { font-size: 2.5em; }
+  h2 { font-size: 2em; }
+  h3 { font-size: 1.75em; }
+  h4 { font-size: 1.5em; }
+  h5 { font-size: 1.25em; }
+  h6 { font-size: 1em; }
+}
+
+// --- Spacing ----------------------------------------------------------------
+// One choice drives line/letter/word spacing and the paragraph gap together.
+// `Relaxed` ~ the WCAG 1.4.12 Text Spacing target; `Loose` goes further.
+:root[data-rm-spacing="relaxed"] .rm-scope {
+  line-height: 1.6 !important;
+  letter-spacing: 0.06em;
+  word-spacing: 0.12em;
+}
+:root[data-rm-spacing="relaxed"] .rm-scope p {
+  margin-bottom: 2em;
+}
+:root[data-rm-spacing="loose"] .rm-scope {
+  line-height: 2 !important;
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+:root[data-rm-spacing="loose"] .rm-scope p {
+  margin-bottom: 2.5em;
+}
+
+// --- Bionic -----------------------------------------------------------------
+// Presentational bold on word prefixes, injected by readable-mode.js. Inherits
+// color so it never alters it.
+.rm-scope .rm-bionic {
+  font-weight: 700;
+}
+
+// --- High-contrast reading theme --------------------------------------------
+// The reading region becomes a warm off-white surface with near-black text
+// (#1a1a1a on #faf7f0 ~ 16:1, AAA). Links are darkened to an accessible blue
+// (#084298 on the warm surface ~ 8:1). Code blocks keep their own dark panel
+// (they read fine as inset panels on the warm surface), so their syntax colors
+// are left untouched. Skipped entirely under forced-colors so the OS keeps
+// control; defaults are never auto-enabled.
+@media (forced-colors: none) {
+  :root[data-rm-contrast="on"] .rm-scope {
+    background-color: #faf7f0 !important;
+    color: #1a1a1a !important;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.25rem;
+  }
+  :root[data-rm-contrast="on"] .rm-scope {
+    p, li, blockquote,
+    h1, h2, h3, h4, h5, h6,
+    dt, dd, td, th,
+    figcaption, strong, em, span {
+      color: #1a1a1a !important;
+    }
+  }
+  :root[data-rm-contrast="on"] .rm-scope .rm-bionic {
+    color: inherit !important;
+  }
+  :root[data-rm-contrast="on"] .rm-scope a {
+    color: #084298 !important;
+  }
+  :root[data-rm-contrast="on"] .rm-scope a:hover {
+    color: #052c65 !important;
+  }
+  :root[data-rm-contrast="on"] .rm-scope blockquote {
+    color: #333333 !important;
+  }
+}
+
+// --- Reading-settings control + panel ---------------------------------------
+// A disclosure button (in the navbar) and its opt-in options panel. Native
+// controls carry keyboard support for free; the styling adds visible focus,
+// >=24px targets, and AA-contrast colors on the dark panel surface.
+.rm-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rm-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #555;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: #d0d0d0;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  transition: color 0.15s, border-color 0.15s;
+
+  &:hover {
+    color: #ffffff;
+    border-color: #888;
+  }
+}
+
+.rm-trigger-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.rm-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 1030;
+  width: 288px;
+  max-width: calc(100vw - 2rem);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: #1f1f1f;
+  border: 1px solid #555;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: #e8e8e8;
+  text-align: left;
+}
+
+.rm-panel[hidden] {
+  display: none;
+}
+
+.rm-panel-intro {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #b8b8b8;
+}
+
+.rm-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.rm-legend {
+  float: none;
+  width: auto;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9a9a9a;
+}
+
+.rm-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rm-option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  margin: 0;
+}
+
+.rm-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rm-option-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  border: 1px solid #555;
+  border-radius: 0.25rem;
+  background: #2a2a2a;
+  color: #d8d8d8;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.rm-option:hover .rm-option-label {
+  border-color: #888;
+  color: #ffffff;
+}
+
+.rm-option input:checked + .rm-option-label {
+  background: #0d6efd;
+  border-color: #3d8bfd;
+  color: #ffffff;
+}
+
+.rm-switch-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rm-switch-text {
+  flex: 1;
+}
+
+.rm-switch-label {
+  display: block;
+  font-size: 0.82rem;
+  color: #ececec;
+}
+
+.rm-switch-desc {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #a8a8a8;
+}
+
+.rm-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #555;
+  border-radius: 999px;
+  background: #2a2a2a;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.rm-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: #e8e8e8;
+  transition: transform 0.15s;
+}
+
+.rm-switch[aria-checked="true"] {
+  background: #0d6efd;
+  border-color: #3d8bfd;
+}
+
+.rm-switch[aria-checked="true"] .rm-switch-knob {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+
+.rm-reset {
+  align-self: flex-start;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b8b8b8;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+// Visible focus on every control, meeting WCAG 2.2 2.4.11 / 2.4.13.
+.rm-trigger:focus-visible,
+.rm-switch:focus-visible,
+.rm-reset:focus-visible,
+.rm-option input:focus-visible + .rm-option-label {
+  outline: 2px solid #4da3ff;
+  outline-offset: 2px;
+}
+
+.rm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// On small screens the control sits inside the collapsed navbar menu; let the
+// panel flow in place rather than overflow the viewport.
+@media (max-width: 991px) {
+  .rm-control {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+  .rm-panel {
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin-top: 0.5rem;
+  }
+}
+
+// --- Reduced motion ---------------------------------------------------------
+@media (prefers-reduced-motion: reduce) {
+  .rm-trigger,
+  .rm-option-label,
+  .rm-switch,
+  .rm-switch-knob,
+  .rm-reset {
+    transition: none !important;
+  }
+}

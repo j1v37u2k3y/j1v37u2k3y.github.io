@@ -1,0 +1,126 @@
+{%- comment -%}
+  Reading settings — the reader-facing entry point to readable mode.
+
+  A native-HTML disclosure (button + panel) offering opt-in reading aids: font,
+  text size, spacing, a high-contrast reading theme, and bionic reading. Wired
+  up by /assets/js/readable-mode.js, which reads/writes data-rm-* attributes and
+  the "rm:v1" localStorage key. Everything is off by default — a first-time
+  visitor sees no change. The markup is Liquid-free static HTML so it is
+  identical on every page.
+{%- endcomment -%}
+<div class="rm-control">
+  <button
+    type="button"
+    class="rm-trigger"
+    aria-expanded="false"
+    aria-haspopup="true"
+    aria-controls="rm-panel"
+  >
+    <svg class="rm-trigger-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h7"></path>
+    </svg>
+    <span>Reading settings</span>
+  </button>
+
+  <div id="rm-panel" class="rm-panel" role="group" aria-label="Reading settings" hidden>
+    <p class="rm-panel-intro">Opt-in reading aids. Nothing changes until you pick an option.</p>
+
+    <fieldset class="rm-fieldset">
+      <legend class="rm-legend">Font</legend>
+      <div class="rm-options">
+        <label class="rm-option">
+          <input type="radio" name="rm-font" data-rm-key="font" data-rm-value="default" data-rm-label="Font: Site default" checked>
+          <span class="rm-option-label">Site default</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-font" data-rm-key="font" data-rm-value="atkinson" data-rm-label="Font: Atkinson Hyperlegible">
+          <span class="rm-option-label">Atkinson Hyperlegible</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-font" data-rm-key="font" data-rm-value="opendyslexic" data-rm-label="Font: OpenDyslexic">
+          <span class="rm-option-label">OpenDyslexic</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="rm-fieldset">
+      <legend class="rm-legend">Text size</legend>
+      <div class="rm-options">
+        <label class="rm-option">
+          <input type="radio" name="rm-size" data-rm-key="size" data-rm-value="100" data-rm-label="Text size 100%" checked>
+          <span class="rm-option-label">100%</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-size" data-rm-key="size" data-rm-value="112" data-rm-label="Text size 112%">
+          <span class="rm-option-label">112%</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-size" data-rm-key="size" data-rm-value="125" data-rm-label="Text size 125%">
+          <span class="rm-option-label">125%</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-size" data-rm-key="size" data-rm-value="150" data-rm-label="Text size 150%">
+          <span class="rm-option-label">150%</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="rm-fieldset">
+      <legend class="rm-legend">Spacing</legend>
+      <div class="rm-options">
+        <label class="rm-option">
+          <input type="radio" name="rm-spacing" data-rm-key="spacing" data-rm-value="normal" data-rm-label="Spacing: Normal" checked>
+          <span class="rm-option-label">Normal</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-spacing" data-rm-key="spacing" data-rm-value="relaxed" data-rm-label="Spacing: Relaxed">
+          <span class="rm-option-label">Relaxed</span>
+        </label>
+        <label class="rm-option">
+          <input type="radio" name="rm-spacing" data-rm-key="spacing" data-rm-value="loose" data-rm-label="Spacing: Loose">
+          <span class="rm-option-label">Loose</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="rm-switch-row">
+      <span class="rm-switch-text">
+        <span id="rm-contrast-label" class="rm-switch-label">High-contrast reading theme</span>
+      </span>
+      <button
+        type="button"
+        class="rm-switch"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="rm-contrast-label"
+        data-rm-key="contrast"
+        data-rm-label="High-contrast reading theme"
+      >
+        <span class="rm-switch-knob" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="rm-switch-row">
+      <span class="rm-switch-text">
+        <span id="rm-bionic-label" class="rm-switch-label">Bionic reading</span>
+        <span id="rm-bionic-desc" class="rm-switch-desc">Bolds the start of words. Evidence is mixed — try it and see.</span>
+      </span>
+      <button
+        type="button"
+        class="rm-switch"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="rm-bionic-label"
+        aria-describedby="rm-bionic-desc"
+        data-rm-key="bionic"
+        data-rm-label="Bionic reading"
+      >
+        <span class="rm-switch-knob" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <button type="button" class="rm-reset">Reset to defaults</button>
+  </div>
+
+  <span class="rm-live rm-sr-only" aria-live="polite"></span>
+</div>
