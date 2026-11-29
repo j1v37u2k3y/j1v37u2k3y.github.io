@@ -12,3 +12,47 @@
 <link rel="mask-icon" href="{{ '/safari-pinned-tab.svg' | relative_url }}" color="#5bbad5">
 <meta name="msapplication-TileColor" content="#da532c">
 <meta name="theme-color" content="#ffffff">
+
+{%- comment -%}
+  Readable-mode pre-paint script. Runs in <head>, before the body paints, so a
+  reader who has opted in sees no flash of default styling. It reads the
+  persisted "rm:v1" value and sets the matching data-rm-* attributes on <html>;
+  the readable-mode stylesheet keys off those. A first-time visitor (no stored
+  value) gets nothing applied. Mirrors applyAttributes() in
+  /assets/js/readable-mode.js — keep the two in sync. Bionic is applied later by
+  that script (it needs the DOM); it is not an attribute. Kept inline + classic
+  so it runs synchronously before paint. No fonts are preloaded: default
+  visitors who never opt in pay zero font cost.
+{%- endcomment -%}
+<script>
+  (function () {
+    try {
+      var raw = window.localStorage.getItem("rm:v1");
+      if (!raw) return;
+      var s = JSON.parse(raw);
+      if (!s || typeof s !== "object") return;
+      var el = document.documentElement;
+      var active = false;
+      if (s.font === "atkinson" || s.font === "opendyslexic") {
+        el.setAttribute("data-rm-font", s.font);
+        active = true;
+      }
+      if (s.size === 112 || s.size === 125 || s.size === 150) {
+        el.setAttribute("data-rm-size", String(s.size));
+        active = true;
+      }
+      if (s.spacing === "relaxed" || s.spacing === "loose") {
+        el.setAttribute("data-rm-spacing", s.spacing);
+        active = true;
+      }
+      if (s.contrast === true) {
+        el.setAttribute("data-rm-contrast", "on");
+        active = true;
+      }
+      if (s.bionic === true) active = true;
+      if (active) el.setAttribute("data-rm", "on");
+    } catch (e) {
+      /* storage unavailable or malformed — leave the site at its defaults */
+    }
+  })();
+</script>
