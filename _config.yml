@@ -42,6 +42,7 @@ plugins:
 
 header_pages:
   - pages/about.md
+  - pages/projects.md
   - pages/posts.md
   - pages/categories.md
   - pages/tags.md

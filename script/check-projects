@@ -1,0 +1,77 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# check-projects: fail the build if _data/projects.yml lists a non-public
+# target. The Projects page (/projects/) is public, so every entry must point
+# at a public https:// endpoint. Runs in CI before the Jekyll build.
+#
+# Dependency-free: Ruby stdlib only (already present in the build toolchain).
+#
+# Rejects any entry whose url is:
+#   - not https://
+#   - a private / loopback / link-local IPv4 address
+#       10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16
+#   - a non-public hostname ending in .lan, .local, .home, or .internal
+
+require "yaml"
+require "uri"
+require "resolv"
+
+DATA_FILE = File.expand_path("../_data/projects.yml", __dir__)
+
+NON_PUBLIC_SUFFIXES = %w[.lan .local .home .internal].freeze
+
+def private_ipv4?(host)
+  return false unless host =~ /\A#{Resolv::IPv4::Regex}\z/
+
+  a, b, = host.split(".").map(&:to_i)
+  return true if a == 127                       # 127.0.0.0/8    loopback
+  return true if a == 10                        # 10.0.0.0/8     private
+  return true if a == 172 && (16..31).cover?(b) # 172.16.0.0/12  private
+  return true if a == 192 && b == 168           # 192.168.0.0/16 private
+  return true if a == 169 && b == 254           # 169.254.0.0/16 link-local
+
+  false
+end
+
+def errors_for(entry)
+  name = (entry["name"] || "(unnamed)").to_s
+  url = entry["url"].to_s
+  errors = []
+
+  return ["#{name}: missing url"] if url.empty?
+
+  errors << "#{name}: url is not https:// (#{url})" unless url.start_with?("https://")
+
+  begin
+    host = URI.parse(url).host.to_s.downcase
+  rescue URI::InvalidURIError
+    return errors + ["#{name}: unparseable url (#{url})"]
+  end
+
+  return errors + ["#{name}: url has no host (#{url})"] if host.empty?
+
+  errors << "#{name}: url points at a private/loopback/link-local address (#{host})" if private_ipv4?(host)
+  if NON_PUBLIC_SUFFIXES.any? { |suffix| host.end_with?(suffix) }
+    errors << "#{name}: url host is not public (#{host})"
+  end
+
+  errors
+end
+
+unless File.exist?(DATA_FILE)
+  warn "check-projects: no #{DATA_FILE}; nothing to check"
+  exit 0
+end
+
+projects = YAML.safe_load(File.read(DATA_FILE)) || []
+all_errors = projects.flat_map { |entry| errors_for(entry) }
+
+if all_errors.empty?
+  puts "check-projects: #{projects.size} project(s) OK — all public https targets"
+  exit 0
+end
+
+warn "check-projects: FAILED — non-public target(s) in _data/projects.yml:"
+all_errors.each { |error| warn "  - #{error}" }
+exit 1

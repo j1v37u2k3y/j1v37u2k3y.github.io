@@ -1,0 +1,15 @@
+# Public project list rendered by pages/projects.md (/projects/).
+# Every url MUST be a public https:// endpoint. script/check-projects runs in
+# CI and fails the build on any non-https, private, loopback, link-local, or
+# non-public (.lan/.local/.home/.internal) host. Adding a project later is a
+# single entry here.
+- name: SecFeed
+  url: https://secfeed.jiveturkey.rocks
+  description: A security news aggregator that pulls many sources into one feed.
+- name: Just the tIP
+  url: https://ip.jiveturkey.rocks
+  description: Shows your external IP, reverse DNS, location and network owner, VPN / datacenter / Tor hints, and a WebRTC leak check.
+  writeup: true
+- name: Brain Lab
+  url: https://brain.jiveturkey.rocks
+  description: A single-page spelling and typing trainer for kids that runs entirely in the browser.
