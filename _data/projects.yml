@@ -1,15 +1,19 @@
 # Public project list rendered by pages/projects.md (/projects/).
-# Every url MUST be a public https:// endpoint. script/check-projects runs in
-# CI and fails the build on any non-https, private, loopback, link-local, or
-# non-public (.lan/.local/.home/.internal) host. Adding a project later is a
-# single entry here.
-- name: SecFeed
-  url: https://secfeed.jiveturkey.rocks
-  description: A security news aggregator that pulls many sources into one feed.
-- name: Just the tIP
-  url: https://ip.jiveturkey.rocks
-  description: Shows your external IP, reverse DNS, location and network owner, VPN / datacenter / Tor hints, and a WebRTC leak check.
-  writeup: true
-- name: Brain Lab
-  url: https://brain.jiveturkey.rocks
-  description: A single-page spelling and typing trainer for kids that runs entirely in the browser.
+# The blog itself is deliberately not an entry: this page lives on it.
+# An entry is public only when its url is https:// on a plain hostname that
+# equals, or is a subdomain of, one of allowed_domains. pages/projects.md
+# renders nothing for any other entry, and script/check-projects fails CI on
+# it. Adding a project later is a single entry under entries.
+allowed_domains:
+  - jiveturkey.rocks
+entries:
+  - name: SecFeed
+    url: https://secfeed.jiveturkey.rocks
+    description: A security news aggregator that pulls many sources into one feed.
+  - name: Just the tIP
+    url: https://ip.jiveturkey.rocks
+    description: Shows your external IP, reverse DNS, location and network owner, VPN / datacenter / Tor hints, and a WebRTC leak check.
+    writeup_post: 2026-08-16-just-the-tip
+  - name: Brain Lab
+    url: https://brain.jiveturkey.rocks
+    description: A single-page spelling and typing trainer for kids that runs entirely in the browser.
