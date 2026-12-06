@@ -21,6 +21,12 @@ jobs:
           ruby-version: '3.2'
           bundler-cache: true
 
+      - name: Check projects data is public-only
+        run: ruby script/check-projects
+
+      - name: Test the Projects page refuses non-public entries
+        run: ruby script/test-projects
+
       - name: Build the site
         run: bundle exec jekyll build --future
         env:

@@ -1,0 +1,220 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# test-projects: the Projects page must never list a non-public target. Runs
+# script/check-projects on every refused entry, and renders pages/projects.md
+# through Jekyll in a throwaway site with the same entries in its data.
+# Needs the site bundle (script/bootstrap).
+
+require "fileutils"
+require "minitest/autorun"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+require "yaml"
+
+ROOT = File.expand_path("..", __dir__)
+CHECK = File.join(ROOT, "script", "check-projects")
+PAGE = File.join(ROOT, "pages", "projects.md")
+REAL_DATA = File.join(ROOT, "_data", "projects.yml")
+
+ALLOWED_DOMAINS = ["jiveturkey.rocks"].freeze
+POSTS = %w[2020-01-02-first-writeup 2020-01-03-second-writeup].freeze
+
+REFUSED_URLS = [
+  "http://secfeed.jiveturkey.rocks",
+  "http://192.168.1.10:8080",
+  "https://example.lan",
+  "https://example.lan.",
+  "https://example.local",
+  "https://box.home",
+  "https://svc.internal",
+  "https://example.home.arpa",
+  "https://app.localhost",
+  "https://box.localdomain",
+  "https://localhost",
+  "https://localhost:8443",
+  "https://server:8443",
+  "https://intranet",
+  "https://10.0.0.5",
+  "https://172.16.0.1",
+  "https://192.168.1.10",
+  "https://192.168.1.10.",
+  "https://127.0.0.1",
+  "https://169.254.1.1",
+  "https://100.101.102.103",
+  "https://0.0.0.0:8080",
+  "https://3232235786",
+  "https://0x7f.0.0.1",
+  "https://[::1]/",
+  "https://[fe80::1]/",
+  "https://[fd12:3456::10]:8006",
+  "https://user@secfeed.jiveturkey.rocks",
+  "https://jiveturkey.rocks@192.168.1.10/",
+  "https://secfeed.jiveturkey.rocks.",
+  "https://secfeed.jiveturkey.rocks:8443",
+  "https://192.168.1.10\\.jiveturkey.rocks/",
+  "https://192.168.1.10?.jiveturkey.rocks",
+  "https://192.168.1.10#.jiveturkey.rocks",
+  "https:///192.168.1.10/",
+  "https://evil-jiveturkey.rocks",
+  "https://jiveturkey.rocks.example.com",
+  "https://example.com",
+  "//secfeed.jiveturkey.rocks",
+  " https://secfeed.jiveturkey.rocks",
+  "HTTPS://secfeed.jiveturkey.rocks",
+  "",
+  nil,
+  3_232_235_786
+].freeze
+
+NON_PUBLIC_ALLOW_LISTS = [
+  nil,
+  [],
+  "jiveturkey.rocks",
+  [nil],
+  [""],
+  ["lan"],
+  ["example.lan"],
+  ["home.arpa"],
+  ["192.168.1.10"],
+  ["jiveturkey.rocks."],
+  ["jiveturkey.rocks", "example.lan"]
+].freeze
+
+def entry(name, url, extra = {})
+  { "name" => name, "url" => url, "description" => "About #{name}." }.merge(extra)
+end
+
+PUBLIC_ENTRIES = [
+  entry("First Site", "https://first.jiveturkey.rocks", "writeup_post" => POSTS[0]),
+  entry("Second Site", "https://jiveturkey.rocks/second/", "writeup_post" => POSTS[1]),
+  entry("Third Site", "https://third.jiveturkey.rocks/", "writeup_post" => "2020-01-02-first"),
+  entry("Fourth Site", "https://fourth.jiveturkey.rocks/path?q=1")
+].freeze
+
+REFUSED_ENTRIES = REFUSED_URLS.each_with_index.map { |url, index| entry(format("Refused %02d", index), url) }.freeze
+
+class CheckProjectsTest < Minitest::Test
+  def check(data)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "projects.yml")
+      File.write(path, YAML.dump(data))
+      Open3.capture2e(RbConfig.ruby, CHECK, path)
+    end
+  end
+
+  def test_accepts_public_entries
+    output, status = check("allowed_domains" => ALLOWED_DOMAINS, "entries" => PUBLIC_ENTRIES)
+
+    assert status.success?, output
+  end
+
+  def test_refuses_each_non_public_url_and_names_only_that_entry
+    REFUSED_ENTRIES.each do |refused|
+      output, status = check("allowed_domains" => ALLOWED_DOMAINS, "entries" => PUBLIC_ENTRIES + [refused])
+
+      refute status.success?, "accepted #{refused['url'].inspect}"
+      assert_includes output, refused["name"], "did not name the entry for #{refused['url'].inspect}"
+      PUBLIC_ENTRIES.each { |public_entry| refute_includes output, public_entry["name"] }
+    end
+  end
+
+  def test_refuses_an_allow_list_that_is_not_public_domains
+    NON_PUBLIC_ALLOW_LISTS.each do |allowed_domains|
+      output, status = check("allowed_domains" => allowed_domains, "entries" => PUBLIC_ENTRIES)
+
+      refute status.success?, "accepted allowed_domains #{allowed_domains.inspect}"
+      assert_includes output, "allowed_domains"
+    end
+  end
+
+  def test_refuses_data_that_is_not_an_allow_list_with_entries
+    [PUBLIC_ENTRIES, { "allowed_domains" => ALLOWED_DOMAINS }, nil].each do |data|
+      output, status = check(data)
+
+      refute status.success?, "accepted #{data.inspect}: #{output}"
+    end
+  end
+
+  def test_refuses_a_missing_data_file
+    Dir.mktmpdir do |dir|
+      output, status = Open3.capture2e(RbConfig.ruby, CHECK, File.join(dir, "projects.yml"))
+
+      refute status.success?, output
+    end
+  end
+end
+
+class ProjectsPageTest < Minitest::Test
+  LINK = %r{<a href="([^"]*)"[^>]*>([^<]*)</a>}
+
+  def html_rendered_from(data_yaml, posts: POSTS)
+    Dir.mktmpdir do |site|
+      %w[_data _layouts _posts pages].each { |dir| FileUtils.mkdir_p(File.join(site, dir)) }
+      File.write(File.join(site, "_data", "projects.yml"), data_yaml)
+      File.write(File.join(site, "_layouts", "page.html"), "{{ content }}")
+      FileUtils.cp(PAGE, File.join(site, "pages"))
+      posts.each { |post| File.write(File.join(site, "_posts", "#{post}.md"), "---\n---\n") }
+
+      output, status = Open3.capture2e(
+        { "BUNDLE_GEMFILE" => File.join(ROOT, "Gemfile"), "JEKYLL_NO_BUNDLER_REQUIRE" => "true" },
+        "bundle", "exec", "jekyll", "build",
+        chdir: site
+      )
+      assert status.success?, output
+
+      File.read(File.join(site, "_site", "projects", "index.html"))
+    end
+  end
+
+  def links_rendered_from(data_yaml, posts: POSTS)
+    html_rendered_from(data_yaml, posts: posts).scan(LINK)
+  end
+
+  def test_lists_only_public_entries_each_with_its_own_writeup
+    entries = [PUBLIC_ENTRIES.first, *REFUSED_ENTRIES, *PUBLIC_ENTRIES.drop(1)]
+
+    html = html_rendered_from(YAML.dump("allowed_domains" => ALLOWED_DOMAINS, "entries" => entries))
+
+    assert_equal [
+      ["https://first.jiveturkey.rocks", "First Site"],
+      ["/2020/01/02/first-writeup.html", "write-up"],
+      ["https://jiveturkey.rocks/second/", "Second Site"],
+      ["/2020/01/03/second-writeup.html", "write-up"],
+      ["https://third.jiveturkey.rocks/", "Third Site"],
+      ["https://fourth.jiveturkey.rocks/path?q=1", "Fourth Site"]
+    ], html.scan(LINK)
+
+    # A refused entry must leave no trace at all: not only no link, but neither
+    # its name nor its description as plain text anywhere in the page.
+    REFUSED_ENTRIES.each do |refused|
+      refute_includes html, refused["name"], "rendered the name of refused #{refused['url'].inspect}"
+      refute_includes html, refused["description"], "rendered the description of refused #{refused['url'].inspect}"
+    end
+  end
+
+  def test_ignores_allowed_domains_that_are_not_dotted_names
+    lan_entries = [entry("Lan A", "https://example.lan"), entry("Lan B", "https://example.lan."), entry("Lan C", "https://example.lan/")]
+    data = { "allowed_domains" => [nil, "", "lan", *ALLOWED_DOMAINS], "entries" => lan_entries + PUBLIC_ENTRIES }
+
+    html = html_rendered_from(YAML.dump(data))
+
+    assert_equal PUBLIC_ENTRIES.map { |project| project["url"] }, html.scan(LINK).map(&:first).grep(/\Ahttps:/)
+
+    # Each refused .lan entry must leave no text at all, not only no link.
+    lan_entries.each do |refused|
+      refute_includes html, refused["name"], "rendered the name of refused #{refused['url'].inspect}"
+      refute_includes html, refused["description"], "rendered the description of refused #{refused['url'].inspect}"
+    end
+  end
+
+  def test_lists_every_entry_of_the_real_data_file
+    entries = YAML.safe_load(File.read(REAL_DATA)).fetch("entries")
+
+    links = links_rendered_from(File.read(REAL_DATA), posts: entries.filter_map { |project| project["writeup_post"] })
+
+    assert_equal entries.map { |project| project["url"] }, links.map(&:first).grep(/\Ahttps:/)
+    assert_equal entries.count { |project| project["writeup_post"] }, links.count { |_href, text| text == "write-up" }
+  end
+end
