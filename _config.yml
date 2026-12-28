@@ -50,3 +50,21 @@ header_pages:
 
 category_page: /categories
 tag_page: /tags
+
+# Repository files that are not part of the published site.
+# In Jekyll 3 this list replaces the built-in defaults, so they are repeated first.
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle/
+  - vendor/cache/
+  - vendor/gems/
+  - vendor/ruby/
+  - Makefile
+  - Dockerfile
+  - docker-compose.yml
+  - README.md
+  - CODE_OF_CONDUCT.md
+  - script/
+  - mcp-server/
