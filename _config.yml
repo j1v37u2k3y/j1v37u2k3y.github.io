@@ -52,8 +52,10 @@ category_page: /categories
 tag_page: /tags
 
 # Repository files that are not part of the published site.
-# In Jekyll 3 this list replaces the built-in defaults, so they are repeated first.
+# In Jekyll 3 this list replaces the built-in defaults, including the CNAME entry
+# that github-pages adds to them, so they are repeated first.
 exclude:
+  - CNAME
   - Gemfile
   - Gemfile.lock
   - node_modules
